@@ -36,7 +36,16 @@ class _StubModule(types.ModuleType):
 
 
 class _InferenceMode(contextlib.ContextDecorator):
-    """torch.inference_mode asli bisa jadi decorator dan context manager."""
+    """torch.inference_mode asli bisa jadi decorator dan context manager.
+
+    Argumen mode sama seperti torch asli: tanpa argumen atau True berarti
+    aktif, False berarti tidak mengaktifkan. Stub tidak punya keadaan
+    inferensi yang diubah, jadi mode hanya disimpan dan kedua bentuk
+    pemakaian tetap berjalan.
+    """
+
+    def __init__(self, mode=True):
+        self.mode = bool(mode)
 
     def __enter__(self):
         return self
@@ -50,12 +59,22 @@ class _Device:
 
     def __init__(self, type_, index=None):
         if isinstance(type_, _Device):
-            type_, index = type_.type, type_.index
+            type_, bawaan = type_.type, type_.index
         elif ":" in str(type_):
             type_, _, suffix = str(type_).partition(":")
-            index = int(suffix)
+            bawaan = int(suffix)
+        else:
+            bawaan = None
         self.type = str(type_)
-        self.index = index
+        # Index eksplisit menang atas index dari device atau teks asal.
+        self.index = bawaan if index is None else index
+
+    def _kunci(self):
+        # cpu dan cpu:0 adalah device yang sama di torch asli.
+        index = self.index
+        if self.type == "cpu" and index is None:
+            index = 0
+        return (self.type, index)
 
     def __str__(self):
         if self.index is None:
@@ -67,11 +86,15 @@ class _Device:
 
     def __eq__(self, other):
         if isinstance(other, (str, _Device)):
-            return str(self) == str(_Device(other))
+            try:
+                lain = _Device(other)
+            except (TypeError, ValueError):
+                return False
+            return self._kunci() == lain._kunci()
         return NotImplemented
 
     def __hash__(self):
-        return hash(str(self))
+        return hash(self._kunci())
 
 
 def _install_torch_stub():
