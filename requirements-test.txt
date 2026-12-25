@@ -1,0 +1,8 @@
+# Dependensi tes saja, versi dipin agar CI dapat direproduksi.
+# Sengaja tanpa torch/transformers/streamlit: tes berjalan tanpa model,
+# dan tests/conftest.py memasang stub minimal untuk impor main.py.
+fastapi==0.115.6
+httpx==0.28.1
+pydantic==2.10.4
+python-multipart==0.0.20
+pytest==8.3.4
