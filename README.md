@@ -68,9 +68,6 @@ pip install -r requirements-test.txt
 python -m pytest tests -q
 ```
 
-CI GitHub Actions (`.github/workflows/tests.yml`) menjalankan perintah yang
-sama pada setiap push dan pull request.
-
 ## Struktur
 ```
 webapp/
